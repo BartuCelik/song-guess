@@ -1,0 +1,25 @@
+# Env
+.env
+.env.*
+!.env.example
+
+# Go
+*.exe
+*.test
+*.out
+/api/bin/
+/api/tmp/
+
+# Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+npm-debug.*
+*.tsbuildinfo
+
+# IDE / OS
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
