@@ -1,27 +1,70 @@
 # song-guess
 
-Monorepo:
+A mobile song-guessing game built around **themed playlists**: pick a list like *Turkish Pop Mix* or
+*Rock Mix* and see how fast you can recognize its songs, alone or with friends.
 
-- `api/` — Go API (net/http, pgxpool, slog)
-- `apps/mobile/` — Expo (React Native) app
-- `docker-compose.yml` — local Postgres 17
+> **Status: early development.** The project skeleton is in place (Go API, Expo app, local Postgres).
+> Game logic is not implemented yet.
 
-## Requirements
+## Game modes
 
-Go 1.26, Node 24, Docker Desktop (WSL2).
+### Solo guessing
+Pick a playlist and play through it song by song.
 
-## Run locally (PowerShell)
+- You hear the first second of a song.
+- Guess it from the search box, or skip.
+- Every wrong guess or skip makes the clip longer (1 → 2 → 4 → 7 → 11 → 16 s).
+- You get six tries per song.
 
-### 1. Postgres
+### Song Quiz (party mode)
+Played together on **one phone**.
+
+- Pick a playlist and add the players.
+- The song plays from the start.
+- The first person to call out the **title and artist** wins the round. Tap their name to give them the point.
+- The scoreboard tracks the game until the last round.
+
+## Tech stack
+
+| Layer | Tech |
+|---|---|
+| Mobile | [Expo](https://expo.dev) (React Native, expo-router, TypeScript) |
+| API | Go: `net/http`, `pgx`, `slog` |
+| Database | PostgreSQL 17, [goose](https://github.com/pressly/goose) migrations |
+| Music data | [Deezer API](https://developers.deezer.com/api) (planned) |
+
+## Repository layout
+
+```
+api/                  Go API
+  cmd/api/            entry point
+  internal/           config, HTTP handlers, game, store, source, jobs
+  db/migrations/      goose migrations
+apps/mobile/          Expo app
+docker-compose.yml    local Postgres
+PROJECT.md            project status, scope and decisions (kept up to date)
+```
+
+## Getting started
+
+### Requirements
+
+- Go 1.26
+- Node 24
+- Docker Desktop (on Windows, with WSL2)
+
+The commands below are for PowerShell.
+
+### 1. Start Postgres
 
 ```powershell
 docker compose up -d
 docker compose ps   # wait until postgres is "healthy"
 ```
 
-### 2. API
+### 2. Run the API
 
-The API reads config from environment variables (it does not load `.env` files itself).
+The API reads its config from environment variables. It does not load `.env` files.
 
 ```powershell
 cd api
@@ -31,20 +74,21 @@ go test ./...
 go run ./cmd/api
 ```
 
-Check it (in another terminal):
+Check it from another terminal:
 
 ```powershell
 curl.exe http://localhost:8080/health
-# 200 {"db":"ok","status":"ok"}  — or 503 {"db":"down","status":"degraded"} if Postgres is unreachable
+# 200 {"db":"ok","status":"ok"}
+# 503 {"db":"down","status":"degraded"} if Postgres is unreachable
 ```
 
-Migrations live in `api/db/migrations` (goose format). To apply them:
+Apply the migrations:
 
 ```powershell
 go run github.com/pressly/goose/v3/cmd/goose@latest -dir api/db/migrations postgres $env:DATABASE_URL up
 ```
 
-### 3. Mobile
+### 3. Run the mobile app
 
 ```powershell
 cd apps/mobile
@@ -53,17 +97,31 @@ npm install
 npx expo start
 ```
 
-**On a physical phone `localhost` will not work** — it points to the phone itself. Put your computer's
-local IP in `apps/mobile/.env`:
+**On a physical phone, `localhost` will not work** because it points to the phone itself. Set your
+computer's local IP in `apps/mobile/.env` instead:
 
 ```powershell
-ipconfig   # look for "IPv4 Address" of your Wi-Fi/Ethernet adapter, e.g. 192.168.1.23
+ipconfig   # look for the "IPv4 Address" of your Wi-Fi/Ethernet adapter, e.g. 192.168.1.23
 ```
 
 ```
 EXPO_PUBLIC_API_URL=http://192.168.1.23:8080
 ```
 
-Phone and computer must be on the same network, and Windows Firewall must allow inbound connections on
-port 8080 (Windows usually asks the first time `go run` starts listening). Restart `npx expo start` after
-changing `.env`.
+For this to work:
+
+- The phone and the computer must be on the same network.
+- Windows Firewall must allow inbound connections on port 8080. Windows usually asks the first time `go run` starts listening.
+- Restart `npx expo start` after changing `.env`.
+
+## Roadmap
+
+- [x] Project skeleton: API health check, Expo app, local Postgres
+- [ ] Mobile UI foundation (NativeWind, TanStack Query)
+- [ ] Database schema for songs and playlists
+- [ ] Deezer playlist import
+- [ ] Solo guessing mode
+- [ ] Song Quiz (party mode) on a single phone
+- [ ] Later: daily mode, user-created playlists, multi-phone rooms over WebSocket
+
+For the detailed status and the decisions behind it, see [PROJECT.md](PROJECT.md).
