@@ -1,44 +1,31 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+import { getHealth } from '@/lib/api';
 
 export default function HomeScreen() {
-  const [health, setHealth] = useState('checking...');
+  const health = useQuery({ queryKey: ['health'], queryFn: getHealth });
 
-  useEffect(() => {
-    if (!API_URL) {
-      setHealth('EXPO_PUBLIC_API_URL is not set');
-      return;
-    }
-    // shortcut: plain fetch, replace with TanStack Query in the next step
-    fetch(`${API_URL}/health`)
-      .then(async (res) => setHealth(`${res.status} ${await res.text()}`))
-      .catch((err) => setHealth(`error: ${err.message}`));
-  }, []);
+  let message = 'checking...';
+  if (health.isError) message = `error: ${health.error.message}`;
+  if (health.data) message = `${health.data.httpStatus} status=${health.data.status} db=${health.data.db}`;
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="title">song-guess</ThemedText>
-        <ThemedText type="code">API /health: {health}</ThemedText>
+    <View className="flex-1 bg-white dark:bg-black">
+      <SafeAreaView style={{ flex: 1 }}>
+        <View className="flex-1 items-center justify-center gap-6 px-8">
+          <Text className="text-4xl font-bold text-black dark:text-white">song-guess</Text>
+          <View className="items-center gap-3">
+            <Text className="font-mono text-sm text-gray-600 dark:text-gray-400">API /health: {message}</Text>
+            <Pressable
+              onPress={() => health.refetch()}
+              className="rounded-full bg-blue-600 px-5 py-2 active:bg-blue-700">
+              <Text className="font-semibold text-white">{health.isFetching ? 'Checking...' : 'Check again'}</Text>
+            </Pressable>
+          </View>
+        </View>
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safeArea: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.four,
-  },
-});

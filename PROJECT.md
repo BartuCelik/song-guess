@@ -3,7 +3,37 @@
 > İkimizin çalışma notu. **Her commit'ten sonra güncellenir.**
 > Kurulum ve çalıştırma adımları için: [README.md](README.md).
 
-**Son güncelleme:** 2026-11-09 · **Son commit:** `184788c`
+**Son güncelleme:** 2026-11-10 · **Son commit:** `feat/mobile-nativewind-tanstack-query` branch'i (PR açık)
+
+---
+
+## Kaldığımız yer (2026-11-10)
+
+**Son oturumda yapılanlar:**
+- NativeWind 4.2.7 + Tailwind 3 ve TanStack Query 5 kuruldu. Ana ekran Tailwind class'larıyla çiziliyor ve `/health`'i `useQuery` ile çekiyor.
+- Şablonun tema dosyaları silindi, ESLint kuruldu. Typecheck, lint ve expo-doctor temiz; Android ve web bundle'ları derleniyor.
+- Web'deki "Cannot manually set color scheme" çökmesi `darkMode: 'class'` ile çözüldü.
+- Postgres host portu **5433**'e taşındı (5432'yi başka bir proje kullanıyordu). API → DB zinciri doğrulandı: `/health` → `200 {"db":"ok","status":"ok"}`.
+- Telefonda Expo Go açılıyor (giriş `EXPO_TOKEN` ile). `apps/mobile/.env`'deki IP `192.168.1.2` olarak güncellendi.
+
+**Yarın ilk iş:**
+1. PR'ı merge et, `git switch main` ve `git pull` yap.
+2. Telefonda son durumu kontrol et. Ekranda `200 status=ok db=ok` görünmeli (aşağıdaki "Çalıştırma" adımları).
+3. Sonra sıradaki işe geç: açık soruları netleştirip ilk tablo şemasını kurmak.
+
+**Çalıştırma (her terminal açılışında):**
+```powershell
+# Terminal 1: API
+cd C:\Users\Bartu\source\song-guess\api
+$env:DATABASE_URL = "postgres://songguess:songguess@localhost:5433/songguess?sslmode=disable"
+$env:PORT = "8080"
+go run ./cmd/api
+
+# Terminal 2: Mobil
+cd C:\Users\Bartu\source\song-guess\apps\mobile
+$env:EXPO_TOKEN = "<expo.dev'den alınan token>"
+npx expo start -c
+```
 
 ---
 
@@ -69,7 +99,9 @@ Arkadaşlarla ya da sevgiliyle yan yana, **tek telefondan** oynanır. Sunucu ve 
 | Migration | goose (`api/db/migrations`) |
 | DB | Postgres 17 (docker compose) |
 | Mobil | Expo SDK 58, expo-router, React Native 0.88, TypeScript |
-| Planlanan | NativeWind, TanStack Query |
+| Mobil stil | NativeWind 4.2.7 (Tailwind CSS 3) |
+| Mobil veri | TanStack Query 5 (`src/lib/api.ts` üzerinden) |
+| Mobil lint | ESLint 9 + `eslint-config-expo` (`npx expo lint`) |
 
 ### Repo yapısı
 ```
@@ -83,7 +115,10 @@ api/
   internal/jobs/      arka plan işleri (boş)
   db/migrations/      goose migration'ları
   db/queries/         SQL sorguları (boş)
-apps/mobile/          Expo uygulaması (src/app/index.tsx tek ekran)
+apps/mobile/
+  src/app/            ekranlar (expo-router); _layout.tsx'te QueryClientProvider
+  src/lib/api.ts      API istekleri
+  src/global.css      Tailwind direktifleri
 docker-compose.yml    lokal Postgres
 ```
 
@@ -96,11 +131,14 @@ docker-compose.yml    lokal Postgres
 - [x] API: config, DB bağlantısı, `GET /health` (DB yoksa 503), graceful shutdown, health testi
 - [x] İlk migration: `pg_trgm` eklentisi
 - [x] Mobil: tek ekran, `/health` sonucunu gösteriyor (`EXPO_PUBLIC_API_URL`)
+- [x] Deezer önizlemelerini birkaç gerçek şarkıyla test et → girişten başlamıyor
+- [x] NativeWind kurulumu
+- [x] TanStack Query kurulumu (ana ekran /health'i `useQuery` ile çekiyor)
+- [x] Postgres portu 5433'e taşındı
 
 ### Sıradaki
-- [ ] NativeWind kurulumu
-- [ ] TanStack Query kurulumu
-- [x] Deezer önizlemelerini birkaç gerçek şarkıyla test et → girişten başlamıyor
+- [ ] Telefonda `/health` → `200 db=ok` görüldüğünü doğrula
+- [ ] Küçük iyileştirmeler (istenirse): `/health` ping hatasını logla, API `.env`'i otomatik okusun
 - [ ] Açık soruları netleştir → ilk tablo şeması (şarkılar, listeler, liste–şarkı)
 - [ ] Deezer entegrasyonu: playlist içe aktarma
 - [ ] Mod 1 akışı (API + ekranlar)
@@ -110,6 +148,14 @@ docker-compose.yml    lokal Postgres
 - `apps/mobile/.claude/settings.json` repoya girmiş, gerekmiyorsa `.gitignore`'a alınabilir.
 - Kökteki `agents.md` "AGENTS.md'deki klasör yapısı"ndan bahsediyor ama ayrı bir yapı tanımı yok (yapı artık bu dosyada).
 - API `.env` dosyasını kendisi okumuyor; env değişkenleri elle set ediliyor.
+- `/health` DB ping hatasını loglamıyor, sadece 503 dönüyor. Port çakışmasında asıl hatayı (`password authentication failed`) bulmak bu yüzden zor oldu; ping hatası loglanmalı.
+- Windows'ta `npx expo login` tarayıcıyla girişte çöküyor (Expo CLI 58.1.19 linki tırnaksız `cmd /c start`'a veriyor, `&` linki bölüyor). Çözüm: `$env:EXPO_TOKEN` ile access token.
+- Bilgisayarın yerel IP'si değişebiliyor (DHCP); telefon API'ye ulaşamazsa önce `apps/mobile/.env`'deki IP'yi kontrol et.
+- NativeWind 4.2.7 resmi olarak Expo SDK 57'ye kadar destekleniyor, biz SDK 58'deyiz. Bundle derleniyor ve stiller üretiliyor; cihazda sorun çıkarsa ilk şüpheli bu.
+- Tailwind'de `darkMode: 'class'` kullanılıyor. Varsayılan `media` modu web'de çöküyor (css-interop 0.2.7'deki bug).
+  Telefonda `dark:` class'ları yine sistem temasını takip ediyor, ama web'de dark mode sadece `<html>` elemanında `dark` class'ı varsa çalışıyor.
+- TanStack Query için React Native'e özel `focusManager` (AppState) ve `onlineManager` (NetInfo) henüz bağlanmadı; uygulama öne gelince otomatik yenileme yok.
+- `npm audit` mobil tarafta 12 orta seviye uyarı gösteriyor (bağımlılıkların bağımlılıkları); şimdilik dokunulmadı.
 
 ---
 
@@ -127,6 +173,9 @@ docker-compose.yml    lokal Postgres
 | 2026-11-09 | Mod 2 "Şarkı Bilmece" eklendi | Birlikte, yan yana oynamak için |
 | 2026-11-09 | Mod 2 tek telefonla başlıyor | Basit, sunucu tarafında gerçek zamanlı altyapı gerekmiyor. Oda + WebSocket ileride |
 | 2026-11-09 | Mod 2 MVP'de Deezer önizlemesiyle oynanıyor | Önizlemeler girişten başlamıyor ama oyun için yeterli. Girişten çalma ileride Spotify ile |
+| 2026-11-09 | NativeWind v4 (stable), v5 değil | v5 hâlâ RC ve "production için değil" diyor. v4'ün peer bağımlılıkları SDK 58 ile uyumlu |
+| 2026-11-09 | Şablonun tema sistemi (ThemedText/ThemedView, constants/theme) silindi | Stil artık NativeWind class'larıyla; iki sistem birlikte tutulmayacak |
+| 2026-11-10 | Lokal Postgres host portu 5433 | 5432'yi başka bir projenin (order-inventory-panel) Postgres'i kullanıyor; iki proje aynı anda çalışabilsin |
 | 2026-11-09 | Şarkı tablosunda Deezer track id + ISRC saklanacak | Önizleme linkleri geçici; ISRC ileride Spotify eşleştirmesi için |
 
 ---
@@ -137,4 +186,5 @@ docker-compose.yml    lokal Postgres
 |---|---|---|
 | 2026-11-08 | `4777e50` | İlk iskelet: Go API, Expo uygulaması, lokal Postgres |
 | 2026-11-09 | `4b57acd` (PR #1, `184788c`) | PROJECT.md eklendi (kapsam, iki mod, kararlar), README GitHub için yeniden yazıldı |
-| 2026-11-09 | `docs/deezer-preview-findings` branch'i | Deezer önizleme testi sonucu, Mod 2 önizlemeyle kararı, track id + ISRC kararı |
+| 2026-11-09 | `3382777` (PR #2, `ae0f1d1`) | Deezer önizleme testi sonucu, Mod 2 önizlemeyle kararı, track id + ISRC kararı |
+| 2026-11-10 | `feat/mobile-nativewind-tanstack-query` branch'i | NativeWind + TanStack Query, şablon tema dosyaları silindi, ESLint, web dark mode düzeltmesi, Postgres portu 5433 |

@@ -68,7 +68,7 @@ The API reads its config from environment variables. It does not load `.env` fil
 
 ```powershell
 cd api
-$env:DATABASE_URL = "postgres://songguess:songguess@localhost:5432/songguess?sslmode=disable"
+$env:DATABASE_URL = "postgres://songguess:songguess@localhost:5433/songguess?sslmode=disable"
 $env:PORT = "8080"
 go test ./...
 go run ./cmd/api
@@ -117,7 +117,7 @@ For this to work:
 ## Roadmap
 
 - [x] Project skeleton: API health check, Expo app, local Postgres
-- [ ] Mobile UI foundation (NativeWind, TanStack Query)
+- [x] Mobile UI foundation (NativeWind, TanStack Query)
 - [ ] Database schema for songs and playlists
 - [ ] Deezer playlist import
 - [ ] Solo guessing mode
