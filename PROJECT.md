@@ -3,7 +3,7 @@
 > İkimizin çalışma notu. **Her commit'ten sonra güncellenir.**
 > Kurulum ve çalıştırma adımları için: [README.md](README.md).
 
-**Son güncelleme:** 2026-11-09 · **Son commit:** `4777e50`
+**Son güncelleme:** 2026-11-09 · **Son commit:** `184788c`
 
 ---
 
@@ -24,7 +24,7 @@ Sınırsız oynanır: liste seçilir, şarkılar art arda gelir.
 ### Mod 2 — Şarkı Bilmece (birlikte, tek telefon)
 Arkadaşlarla ya da sevgiliyle yan yana, **tek telefondan** oynanır. Sunucu ve gerçek zamanlı bağlantı gerekmez.
 1. Liste seçilir, oyuncular eklenir (isimler).
-2. Telefon şarkıyı girişten çalmaya başlar.
+2. Telefon şarkıyı çalmaya başlar. MVP'de bu Deezer önizlemesi, yani girişten değil şarkının bir kesitinden çalar. Girişten çalma ileride Spotify ile gelecek.
 3. Oyuncular sesli söyler. **Şarkının adını ve sanatçısını ilk bilen**, ekranda adına dokunularak seçilir.
 4. Şarkı açıklanır, puan tablosu güncellenir.
 5. Belirlenen tur sayısı ya da puan sonunda oyun biter.
@@ -41,16 +41,22 @@ Arkadaşlarla ya da sevgiliyle yan yana, **tek telefondan** oynanır. Sunucu ve 
 - `internal/jobs` listeleri Deezer playlist'lerinden periyodik olarak senkronize edecek.
 
 ### Açık sorular
-- [ ] **⚠️ Önizleme girişten başlamıyor olabilir:** Deezer'ın (ve iTunes'un) 30 sn önizlemeleri genelde şarkının ortasından (çoğu zaman nakarattan) bir kesit.
-      Mod 2'nin "girişten başlar" kuralı ve Mod 1'in "ilk saniyeler" mantığı buna takılabilir. Gerçek şarkılarla test edip karar verilecek.
-      Tam şarkıyı girişten çalmak lisanslı oynatma gerektirir (Spotify SDK + Premium, Apple MusicKit + abonelik).
 - [ ] **Mod 1 tahmin havuzu:** Otomatik tamamlama sadece seçili listenin şarkılarını mı önerecek (daha kolay), yoksa tüm kataloğu mu (daha zor)?
 - [ ] **Hesap:** Giriş zorunlu mu, misafir oynanabilir mi? Skor/seri (streak) tutulacak mı?
 - [ ] Günlük mod ("listenin günün şarkısı") ve sonuç paylaşma ileride eklenecek mi?
 
+### Deezer bulguları
+- **Önizleme linkleri geçici:** URL'de `hdnea=exp=...` imzası var ve birkaç saat içinde geçersiz oluyor.
+  Bu yüzden DB'de önizleme URL'si değil **Deezer track id** saklanmalı. Önizleme linki oynatma anında `GET /track/{id}` ile taze alınmalı.
+- **Önizlemeler girişten başlamıyor (2026-11-09 testi):** 6 şarkıdan sadece 1'inin (Sezen Aksu - Gidiyorum) önizlemesi girişten başladı.
+  Diğerleri (Tarkan, Duman, maNga, Mor ve Ötesi, Queen) şarkının ortasından bir kesit.
+- Her şarkının **ISRC** kodu geliyor. Spotify'da ISRC ile aynı şarkı bulunabilir, bu yüzden şarkı tablosunda saklanacak.
+- Arama ücretsiz ve anahtarsız çalışıyor (`/search?q=...`). Arama bazen remix sürümü döndürüyor (ör. Sertab Erener), listeleri playlist'ten içe aktarmak daha güvenli.
+
 ### Kapsam dışı (şimdilik)
 - Kullanıcıların kendi listesini oluşturması (ileride düşünülecek, ör. Deezer playlist linki yapıştırarak)
 - Günlük mod
+- Mod 2'de şarkıyı girişten çalma: Spotify App Remote SDK + Premium + Expo dev build (ileride). Eşleştirme ISRC ile yapılacak.
 - Mod 2'nin çok telefonlu versiyonu: oda sistemi + WebSocket, buzzer (ileride düşünülecek)
 
 ---
@@ -94,7 +100,7 @@ docker-compose.yml    lokal Postgres
 ### Sıradaki
 - [ ] NativeWind kurulumu
 - [ ] TanStack Query kurulumu
-- [ ] Deezer önizlemelerini birkaç gerçek şarkıyla test et (girişten mi başlıyor?)
+- [x] Deezer önizlemelerini birkaç gerçek şarkıyla test et → girişten başlamıyor
 - [ ] Açık soruları netleştir → ilk tablo şeması (şarkılar, listeler, liste–şarkı)
 - [ ] Deezer entegrasyonu: playlist içe aktarma
 - [ ] Mod 1 akışı (API + ekranlar)
@@ -120,6 +126,8 @@ docker-compose.yml    lokal Postgres
 | 2026-11-09 | İlk sürümde listeleri biz hazırlıyoruz | Kullanıcı listeleri ileride |
 | 2026-11-09 | Mod 2 "Şarkı Bilmece" eklendi | Birlikte, yan yana oynamak için |
 | 2026-11-09 | Mod 2 tek telefonla başlıyor | Basit, sunucu tarafında gerçek zamanlı altyapı gerekmiyor. Oda + WebSocket ileride |
+| 2026-11-09 | Mod 2 MVP'de Deezer önizlemesiyle oynanıyor | Önizlemeler girişten başlamıyor ama oyun için yeterli. Girişten çalma ileride Spotify ile |
+| 2026-11-09 | Şarkı tablosunda Deezer track id + ISRC saklanacak | Önizleme linkleri geçici; ISRC ileride Spotify eşleştirmesi için |
 
 ---
 
@@ -128,4 +136,5 @@ docker-compose.yml    lokal Postgres
 | Tarih | Commit | Özet |
 |---|---|---|
 | 2026-11-08 | `4777e50` | İlk iskelet: Go API, Expo uygulaması, lokal Postgres |
-| 2026-11-09 | `docs/project-and-readme` branch'i | PROJECT.md eklendi (kapsam, iki mod, kararlar), README GitHub için yeniden yazıldı |
+| 2026-11-09 | `4b57acd` (PR #1, `184788c`) | PROJECT.md eklendi (kapsam, iki mod, kararlar), README GitHub için yeniden yazıldı |
+| 2026-11-09 | `docs/deezer-preview-findings` branch'i | Deezer önizleme testi sonucu, Mod 2 önizlemeyle kararı, track id + ISRC kararı |

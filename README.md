@@ -20,7 +20,7 @@ Pick a playlist and play through it song by song.
 Played together on **one phone**.
 
 - Pick a playlist and add the players.
-- The song plays from the start.
+- A clip of the song plays. The first version uses 30-second Deezer previews, so the clip is usually from the middle of the song. Playing from the very start is planned via Spotify.
 - The first person to call out the **title and artist** wins the round. Tap their name to give them the point.
 - The scoreboard tracks the game until the last round.
 
