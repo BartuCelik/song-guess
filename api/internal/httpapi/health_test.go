@@ -26,7 +26,7 @@ func TestHealth(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			NewMux(fakePinger{tt.pingErr}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
+			NewMux(Deps{DB: fakePinger{tt.pingErr}}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
 
 			if rec.Code != tt.wantCode {
 				t.Errorf("code = %d, want %d", rec.Code, tt.wantCode)

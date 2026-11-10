@@ -14,6 +14,8 @@ import (
 
 	"github.com/BartuCelik/song-guess/api/internal/config"
 	"github.com/BartuCelik/song-guess/api/internal/httpapi"
+	"github.com/BartuCelik/song-guess/api/internal/source"
+	"github.com/BartuCelik/song-guess/api/internal/store"
 )
 
 func main() {
@@ -27,6 +29,13 @@ func main() {
 }
 
 func run() error {
+	path, err := config.LoadDotEnv(config.DotEnvPaths...)
+	if err != nil {
+		return err
+	}
+	if path != "" {
+		slog.Info("loaded env file", "path", path)
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		return err
@@ -43,8 +52,12 @@ func run() error {
 	defer pool.Close()
 
 	srv := &http.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewMux(pool),
+		Addr: ":" + cfg.Port,
+		Handler: httpapi.NewMux(httpapi.Deps{
+			DB:       pool,
+			Catalog:  store.New(pool),
+			Previews: source.NewDeezer(),
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

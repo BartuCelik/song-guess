@@ -3,31 +3,31 @@
 > İkimizin çalışma notu. **Her commit'ten sonra güncellenir.**
 > Kurulum ve çalıştırma adımları için: [README.md](README.md).
 
-**Son güncelleme:** 2026-11-10 · **Son commit:** `feat/mobile-nativewind-tanstack-query` branch'i (PR açık)
+**Son güncelleme:** 2026-11-10 · **Son commit:** `1018dd1` (PR #3) · **Açık iş:** `feat/db-schema-deezer` branch'i (commit'lenmedi)
 
 ---
 
-## Kaldığımız yer (2026-11-10)
+## Kaldığımız yer (2026-11-10, akşam)
 
-**Son oturumda yapılanlar:**
-- NativeWind 4.2.7 + Tailwind 3 ve TanStack Query 5 kuruldu. Ana ekran Tailwind class'larıyla çiziliyor ve `/health`'i `useQuery` ile çekiyor.
-- Şablonun tema dosyaları silindi, ESLint kuruldu. Typecheck, lint ve expo-doctor temiz; Android ve web bundle'ları derleniyor.
-- Web'deki "Cannot manually set color scheme" çökmesi `darkMode: 'class'` ile çözüldü.
-- Postgres host portu **5433**'e taşındı (5432'yi başka bir proje kullanıyordu). API → DB zinciri doğrulandı: `/health` → `200 {"db":"ok","status":"ok"}`.
-- Telefonda Expo Go açılıyor (giriş `EXPO_TOKEN` ile). `apps/mobile/.env`'deki IP `192.168.1.2` olarak güncellendi.
+**Son oturumda yapılanlar (Claude tek başına çalıştı, `feat/db-schema-deezer`, commit'lenmedi):**
+- PR #3 merge edilmişti, `main` güncellendi.
+- **Şema** (`00002_catalog.sql`): `songs`, `playlists`, `playlist_songs`. Aramada Türkçe harfler ve büyük/küçük harf yok sayılıyor (`fold_tr()` + pg_trgm).
+- **Deezer istemcisi** (`internal/source`), **playlist içe aktarma** (`internal/jobs` + `cmd/import`), **migration komutu** (`cmd/migrate`).
+- **Endpoint'ler:** `GET /playlists`, `GET /songs/search`, `GET /songs/{id}/preview`.
+- Küçük iyileştirmeler: `/health` ping hatasını logluyor, API `.env`'i kendisi okuyor.
+- Gerçek veriyle denendi. "Pop Türkçe 2026" listesinden 51 şarkı, "Rock Essentials"tan 83 şarkı geldi (17'si Deezer'da çalınamaz olduğu için atlandı).
+  `guzel` → "Ne Güzel", `cikmaz` → "Çıkmaz Bir Sokakta", `metalica` → "Metallica" eşleşti. Preview linki `200 audio/mpeg` döndü.
 
-**Yarın ilk iş:**
-1. PR'ı merge et, `git switch main` ve `git pull` yap.
-2. Telefonda son durumu kontrol et. Ekranda `200 status=ok db=ok` görünmeli (aşağıdaki "Çalıştırma" adımları).
-3. Sonra sıradaki işe geç: açık soruları netleştirip ilk tablo şemasını kurmak.
+**Sıradaki ilk iş:**
+1. Branch'teki değişiklikleri incele. Uygunsa commit + PR.
+2. Telefonda `/health`'i kontrol et (hâlâ yapılmadı).
+3. Açık soruları netleştir (özellikle Mod 1 tahmin havuzu ve hesap), sonra Mod 1'in API akışına geç.
 
 **Çalıştırma (her terminal açılışında):**
 ```powershell
 # Terminal 1: API
 cd C:\Users\Bartu\source\song-guess\api
-$env:DATABASE_URL = "postgres://songguess:songguess@localhost:5433/songguess?sslmode=disable"
-$env:PORT = "8080"
-go run ./cmd/api
+go run ./cmd/api          # DATABASE_URL/PORT kökteki .env'den okunur
 
 # Terminal 2: Mobil
 cd C:\Users\Bartu\source\song-guess\apps\mobile
@@ -72,6 +72,7 @@ Arkadaşlarla ya da sevgiliyle yan yana, **tek telefondan** oynanır. Sunucu ve 
 
 ### Açık sorular
 - [ ] **Mod 1 tahmin havuzu:** Otomatik tamamlama sadece seçili listenin şarkılarını mı önerecek (daha kolay), yoksa tüm kataloğu mu (daha zor)?
+  API ikisini de destekliyor (`/songs/search`'te `playlist` parametresi verilir ya da verilmez). Karar sadece mobil tarafı etkiliyor.
 - [ ] **Hesap:** Giriş zorunlu mu, misafir oynanabilir mi? Skor/seri (streak) tutulacak mı?
 - [ ] Günlük mod ("listenin günün şarkısı") ve sonuç paylaşma ileride eklenecek mi?
 
@@ -96,7 +97,7 @@ Arkadaşlarla ya da sevgiliyle yan yana, **tek telefondan** oynanır. Sunucu ve 
 | Katman | Seçim |
 |---|---|
 | API | Go 1.26, `net/http` ServeMux, `pgxpool`, `slog` (JSON) |
-| Migration | goose (`api/db/migrations`) |
+| Migration | goose kütüphanesi, migration'lar binary'ye gömülü (`go run ./cmd/migrate`) |
 | DB | Postgres 17 (docker compose) |
 | Mobil | Expo SDK 58, expo-router, React Native 0.88, TypeScript |
 | Mobil stil | NativeWind 4.2.7 (Tailwind CSS 3) |
@@ -107,14 +108,16 @@ Arkadaşlarla ya da sevgiliyle yan yana, **tek telefondan** oynanır. Sunucu ve 
 ```
 api/
   cmd/api/            giriş noktası (main.go)
-  internal/config/    env'den ayar okuma
-  internal/httpapi/   HTTP handler'lar (/health)
+  cmd/migrate/        migration'ları uygular
+  cmd/import/         Deezer playlist'ini içe aktarır
+  internal/config/    env + .env okuma
+  internal/httpapi/   HTTP handler'lar (/health, /playlists, /songs/...)
   internal/game/      oyun mantığı (boş)
-  internal/store/     DB erişimi (boş)
-  internal/source/    şarkı kaynağı entegrasyonu (boş)
-  internal/jobs/      arka plan işleri (boş)
-  db/migrations/      goose migration'ları
-  db/queries/         SQL sorguları (boş)
+  internal/store/     DB erişimi (pgx, SQL dosya içinde)
+  internal/source/    Deezer istemcisi
+  internal/jobs/      playlist senkronizasyonu
+  db/migrations/      goose migration'ları (embed.go ile gömülü)
+  db/queries/         SQL sorguları (boş, şimdilik kullanılmıyor)
 apps/mobile/
   src/app/            ekranlar (expo-router); _layout.tsx'te QueryClientProvider
   src/lib/api.ts      API istekleri
@@ -135,20 +138,27 @@ docker-compose.yml    lokal Postgres
 - [x] NativeWind kurulumu
 - [x] TanStack Query kurulumu (ana ekran /health'i `useQuery` ile çekiyor)
 - [x] Postgres portu 5433'e taşındı
+- [x] `/health` ping hatasını logluyor, API `.env`'i kendisi okuyor
+- [x] Şema: `songs`, `playlists`, `playlist_songs` (+ Türkçe harf duyarsız trigram arama)
+- [x] Deezer istemcisi + playlist içe aktarma (`cmd/import`)
+- [x] `GET /playlists`, `GET /songs/search`, `GET /songs/{id}/preview`
 
 ### Sıradaki
 - [ ] Telefonda `/health` → `200 db=ok` görüldüğünü doğrula
-- [ ] Küçük iyileştirmeler (istenirse): `/health` ping hatasını logla, API `.env`'i otomatik okusun
-- [ ] Açık soruları netleştir → ilk tablo şeması (şarkılar, listeler, liste–şarkı)
-- [ ] Deezer entegrasyonu: playlist içe aktarma
+- [ ] Açık soruları netleştir (Mod 1 tahmin havuzu, hesap)
+- [ ] Gerçek listeleri seç ve içe aktar (hangi Deezer playlist'leri hangi temaya)
 - [ ] Mod 1 akışı (API + ekranlar)
 - [ ] Mod 2 akışı (ekranlar + puan tablosu)
 
 ### Bilinen sorunlar / teknik borç
 - `apps/mobile/.claude/settings.json` repoya girmiş, gerekmiyorsa `.gitignore`'a alınabilir.
 - Kökteki `agents.md` "AGENTS.md'deki klasör yapısı"ndan bahsediyor ama ayrı bir yapı tanımı yok (yapı artık bu dosyada).
-- API `.env` dosyasını kendisi okumuyor; env değişkenleri elle set ediliyor.
-- `/health` DB ping hatasını loglamıyor, sadece 503 dönüyor. Port çakışmasında asıl hatayı (`password authentication failed`) bulmak bu yüzden zor oldu; ping hatası loglanmalı.
+- **Mod 1'de hile riski:** `/songs/{id}/preview` şarkı id'siyle çalışıyor, istemci id'den şarkıyı çözebilir. Mod 1 akışında tur için id'yi gizleyen bir yapı gerekecek (ör. tur token'ı).
+- `fold_tr()` sadece Türkçe harfleri ve â/î/û'yu sadeleştiriyor; é, ñ gibi aksanlar sadeleşmiyor. Gerekirse `unaccent` eklenebilir.
+- Her preview isteği Deezer'a gidiyor (kota: ~50 istek / 5 sn). Şimdilik yeterli, ileride kısa süreli cache düşünülebilir.
+- Bazı playlist'lerde şarkıların bir kısmı çalınamıyor (`readable: false`). Rock Essentials'ta 100 şarkının 17'si; bunlar içe aktarılmıyor.
+- `db/queries/` boş: SQL şimdilik `internal/store/store.go` içinde. sqlc'ye geçilirse oraya taşınır.
+- Store testleri ayrı bir `songguess_test` DB'si istiyor (`TEST_DATABASE_URL`), yoksa atlanıyor. CI yok.
 - Windows'ta `npx expo login` tarayıcıyla girişte çöküyor (Expo CLI 58.1.19 linki tırnaksız `cmd /c start`'a veriyor, `&` linki bölüyor). Çözüm: `$env:EXPO_TOKEN` ile access token.
 - Bilgisayarın yerel IP'si değişebiliyor (DHCP); telefon API'ye ulaşamazsa önce `apps/mobile/.env`'deki IP'yi kontrol et.
 - NativeWind 4.2.7 resmi olarak Expo SDK 57'ye kadar destekleniyor, biz SDK 58'deyiz. Bundle derleniyor ve stiller üretiliyor; cihazda sorun çıkarsa ilk şüpheli bu.
@@ -177,6 +187,11 @@ docker-compose.yml    lokal Postgres
 | 2026-11-09 | Şablonun tema sistemi (ThemedText/ThemedView, constants/theme) silindi | Stil artık NativeWind class'larıyla; iki sistem birlikte tutulmayacak |
 | 2026-11-10 | Lokal Postgres host portu 5433 | 5432'yi başka bir projenin (order-inventory-panel) Postgres'i kullanıyor; iki proje aynı anda çalışabilsin |
 | 2026-11-09 | Şarkı tablosunda Deezer track id + ISRC saklanacak | Önizleme linkleri geçici; ISRC ileride Spotify eşleştirmesi için |
+| 2026-11-10 | Migration'lar goose kütüphanesiyle, binary'ye gömülü (`cmd/migrate`) | goose CLI kurmaya gerek yok; ileride API açılışta da çalıştırabilir |
+| 2026-11-10 | `.env` için kendi küçük okuyucumuz (bağımlılık yok) | 40 satır; shell'deki değişkenler önceliği koruyor |
+| 2026-11-10 | Arama: `fold_tr()` + pg_trgm `word_similarity` + substring | Türkçe klavyesi olmayan kullanıcı ve yazım hataları için |
+| 2026-11-10 | Bir şarkı birden çok listede olabilir (`playlist_songs`), şarkı Deezer id'siyle tekil | Listeler arası tekrar yok; yeniden içe aktarma sadece listeyi değiştirir |
+| 2026-11-10 | Çalınamayan (`readable: false` / preview yok) şarkılar içe aktarılmıyor | Oyunda çalınamayacak şarkı listede olmamalı |
 
 ---
 
@@ -187,4 +202,5 @@ docker-compose.yml    lokal Postgres
 | 2026-11-08 | `4777e50` | İlk iskelet: Go API, Expo uygulaması, lokal Postgres |
 | 2026-11-09 | `4b57acd` (PR #1, `184788c`) | PROJECT.md eklendi (kapsam, iki mod, kararlar), README GitHub için yeniden yazıldı |
 | 2026-11-09 | `3382777` (PR #2, `ae0f1d1`) | Deezer önizleme testi sonucu, Mod 2 önizlemeyle kararı, track id + ISRC kararı |
-| 2026-11-10 | `feat/mobile-nativewind-tanstack-query` branch'i | NativeWind + TanStack Query, şablon tema dosyaları silindi, ESLint, web dark mode düzeltmesi, Postgres portu 5433 |
+| 2026-11-10 | `bad079e` (PR #3, `1018dd1`) | NativeWind + TanStack Query, şablon tema dosyaları silindi, ESLint, web dark mode düzeltmesi, Postgres portu 5433 |
+| 2026-11-10 | `feat/db-schema-deezer` branch'i | Şema (songs, playlists, playlist_songs), Deezer istemcisi, playlist içe aktarma, `/playlists` ve `/songs` endpoint'leri, `.env` okuma, health log |
