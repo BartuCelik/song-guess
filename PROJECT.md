@@ -3,26 +3,28 @@
 > İkimizin çalışma notu. **Her commit'ten sonra güncellenir.**
 > Kurulum ve çalıştırma adımları için: [README.md](README.md).
 
-**Son güncelleme:** 2026-11-12 · **Son commit:** `a9dc688` (PR #4) · **Açık iş:** `feat/mode1-api` branch'i (commit'lenmedi)
+**Son güncelleme:** 2026-11-12 · **Son commit:** `6e1fbb4` (PR #5) · **Açık iş:** `feat/mode1-screens` branch'i (commit'lenmedi)
 
 ---
 
-## Kaldığımız yer (2026-11-12, akşam)
+## Kaldığımız yer (2026-11-12, gece)
 
 **Bu oturumda yapılanlar:**
-- PR #4 (şema, Deezer import, arama) incelendi ve merge edildi.
+- PR #4 (şema, Deezer import, arama) ve PR #5 (Mod 1 API'si: `internal/game`, `rounds` tablosu, `POST /rounds`, `POST /rounds/{id}/guess`) merge edildi.
 - Açık sorular karara bağlandı: tahmin havuzu sadece seçili liste, hesap yok (misafir, skor cihazda), günlük mod MVP sonrası.
-- **Mod 1 API'si** (`feat/mode1-api`, commit'lenmedi):
-  - `internal/game`: klip süreleri (1→2→4→7→11→16 sn), 6 hak, tahmin kuralı. Saf fonksiyonlar, DB'siz test ediliyor.
-  - `00003_rounds.sql`: `rounds` tablosu. İstemci sadece uuid görüyor, şarkı id'sini görmüyor (hile koruması).
-  - `POST /rounds` ve `POST /rounds/{id}/guess`. Şarkı sadece tur bitince açıklanıyor.
-  - Aynı anda gelen iki tahmin (çift dokunma) ikisi birden sayılmıyor: güncelleme `attempts` eşleşirse yapılıyor, yoksa `409`.
-  - Gerçek API ile denendi: 6 geçişte kaybedilen tur ("Salla – Atiye" açıklandı), doğru tahmin, bitmiş tura `409`, olmayan liste/tur `404`.
+- **Mod 1 ekranları** (`feat/mode1-screens`, commit'lenmedi):
+  - Ana ekran artık listeleri gösteriyor (kapak, ad, şarkı sayısı). API'ye ulaşılamazsa hata + "Tekrar dene". `/health` ekranı kaldırıldı.
+  - `play/[slug]`: "Çal" klibi baştan çalıp `clipSec`'te durduruyor; ilerleme çubuğu 16 sn ölçekli.
+    Tahmin kutusu seçili listede arıyor (250 ms debounce), öneriye dokunmak tahmin; "Geç" butonu. Yanlışlar ✗ ile listeleniyor.
+  - Tur bitince kapak, şarkı adı, sanatçı ve "Sıradaki şarkı". Bitince tam 30 sn önizleme çalınabiliyor.
+  - Skor (liste başına: oynanan, bilinen, seri, en iyi seri) AsyncStorage'da.
+  - Yeni paketler: `expo-audio`, `@react-native-async-storage/async-storage` (ikisi de Expo Go'da çalışıyor).
+  - `tsc`, `expo lint` ve Android bundle'ı (`expo export`) temiz. **Telefonda henüz denenmedi.**
 
 **Sıradaki ilk iş:**
-1. `feat/mode1-api`'yi incele. Uygunsa commit + PR.
-2. Telefonda `/health`'i kontrol et (hâlâ yapılmadı).
-3. Mod 1 ekranları: liste seçimi → oynatıcı (klibi `clipSec`'te kes) + tahmin kutusu (`/songs/search?playlist=`) → sonuç. Skor/seri cihazda.
+1. Telefonda dene: liste açılıyor mu, klip doğru sürede duruyor mu, ses iPhone'da sessiz modda çalıyor mu, tahmin/geç/sonuç akışı. (Bu aynı zamanda telefondan API'ye erişimin kontrolü.)
+2. Uygunsa `feat/mode1-screens` commit + PR.
+3. Sonra: gerçek listeleri seç ve içe aktar, ardından Mod 2.
 
 **Çalıştırma (her terminal açılışında):**
 ```powershell
@@ -103,6 +105,8 @@ Arkadaşlarla ya da sevgiliyle yan yana, **tek telefondan** oynanır. Sunucu ve 
 | Mobil stil | NativeWind 4.2.7 (Tailwind CSS 3) |
 | Mobil veri | TanStack Query 5 (`src/lib/api.ts` üzerinden) |
 | Mobil lint | ESLint 9 + `eslint-config-expo` (`npx expo lint`) |
+| Mobil ses | `expo-audio` (klip `currentTime` ile durduruluyor) |
+| Mobil depolama | AsyncStorage (Mod 1 skor/seri) |
 
 ### Repo yapısı
 ```
@@ -119,8 +123,9 @@ api/
   db/migrations/      goose migration'ları (embed.go ile gömülü)
   db/queries/         SQL sorguları (boş, şimdilik kullanılmıyor)
 apps/mobile/
-  src/app/            ekranlar (expo-router); _layout.tsx'te QueryClientProvider
+  src/app/            ekranlar (expo-router): index (listeler), play/[slug] (Mod 1); _layout.tsx'te QueryClientProvider
   src/lib/api.ts      API istekleri
+  src/lib/stats.ts    Mod 1 skor/seri (AsyncStorage)
   src/global.css      Tailwind direktifleri
 docker-compose.yml    lokal Postgres
 ```
@@ -144,11 +149,11 @@ docker-compose.yml    lokal Postgres
 - [x] `GET /playlists`, `GET /songs/search`, `GET /songs/{id}/preview`
 - [x] Açık sorular netleşti (Mod 1 tahmin havuzu, hesap, günlük mod)
 - [x] Mod 1 API'si: `rounds` tablosu, `POST /rounds`, `POST /rounds/{id}/guess`
+- [x] Mod 1 ekranları: liste seçimi, oynatıcı, tahmin kutusu, sonuç, skor/seri cihazda (telefonda denenmedi)
 
 ### Sıradaki
-- [ ] Telefonda `/health` → `200 db=ok` görüldüğünü doğrula
+- [ ] Mod 1'i telefonda dene (aynı zamanda telefondan API erişiminin kontrolü)
 - [ ] Gerçek listeleri seç ve içe aktar (hangi Deezer playlist'leri hangi temaya)
-- [ ] Mod 1 ekranları (liste seçimi, oynatıcı, tahmin kutusu, sonuç; skor/seri cihazda)
 - [ ] Mod 2 akışı (ekranlar + puan tablosu)
 
 ### Bilinen sorunlar / teknik borç
@@ -212,4 +217,5 @@ docker-compose.yml    lokal Postgres
 | 2026-11-09 | `3382777` (PR #2, `ae0f1d1`) | Deezer önizleme testi sonucu, Mod 2 önizlemeyle kararı, track id + ISRC kararı |
 | 2026-11-10 | `bad079e` (PR #3, `1018dd1`) | NativeWind + TanStack Query, şablon tema dosyaları silindi, ESLint, web dark mode düzeltmesi, Postgres portu 5433 |
 | 2026-11-10 | `2721488` (PR #4, `a9dc688`) | Şema (songs, playlists, playlist_songs), Deezer istemcisi, playlist içe aktarma, `/playlists` ve `/songs` endpoint'leri, `.env` okuma, health log |
-| 2026-11-12 | `feat/mode1-api` branch'i | Açık sorular karara bağlandı; Mod 1 API: `internal/game`, `rounds` tablosu, `POST /rounds`, `POST /rounds/{id}/guess` |
+| 2026-11-12 | `72938c2` (PR #5, `6e1fbb4`) | Açık sorular karara bağlandı; Mod 1 API: `internal/game`, `rounds` tablosu, `POST /rounds`, `POST /rounds/{id}/guess` |
+| 2026-11-12 | `feat/mode1-screens` branch'i | Mod 1 ekranları: liste seçimi, oynatıcı, tahmin kutusu, sonuç; skor/seri AsyncStorage'da; `expo-audio` |

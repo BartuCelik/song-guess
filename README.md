@@ -3,8 +3,8 @@
 A mobile song-guessing game built around **themed playlists**: pick a list like *Turkish Pop Mix* or
 *Rock Mix* and see how fast you can recognize its songs, alone or with friends.
 
-> **Status: early development.** The API can import Deezer playlists, search songs and run solo
-> guessing rounds. The mobile game screens are not built yet.
+> **Status: early development.** Solo guessing is playable end to end (API + mobile screens).
+> Song Quiz (party mode) is not built yet.
 
 ## Game modes
 
@@ -153,7 +153,7 @@ For this to work:
 - [x] Database schema for songs and playlists
 - [x] Deezer playlist import, playlist list and song search endpoints
 - [x] Solo guessing mode: API (rounds, guesses, clip lengths)
-- [ ] Solo guessing mode: mobile screens
+- [x] Solo guessing mode: mobile screens (playlist picker, clip player, guess search, reveal, on-device streaks)
 - [ ] Song Quiz (party mode) on a single phone
 - [ ] Later: daily mode, user-created playlists, multi-phone rooms over WebSocket
 
