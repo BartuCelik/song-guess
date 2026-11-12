@@ -3,7 +3,7 @@
 A mobile song-guessing game built around **themed playlists**: pick a list like *Turkish Pop Mix* or
 *Rock Mix* and see how fast you can recognize its songs, alone or with friends.
 
-> **Status: early development.** The project skeleton is in place (Go API, Expo app, local Postgres).
+> **Status: early development.** The API can import Deezer playlists, list them and search songs.
 > Game logic is not implemented yet.
 
 ## Game modes
@@ -31,13 +31,15 @@ Played together on **one phone**.
 | Mobile | [Expo](https://expo.dev) (React Native, expo-router, TypeScript) |
 | API | Go: `net/http`, `pgx`, `slog` |
 | Database | PostgreSQL 17, [goose](https://github.com/pressly/goose) migrations |
-| Music data | [Deezer API](https://developers.deezer.com/api) (planned) |
+| Music data | [Deezer API](https://developers.deezer.com/api) (public, no API key) |
 
 ## Repository layout
 
 ```
 api/                  Go API
   cmd/api/            entry point
+  cmd/migrate/        applies migrations
+  cmd/import/         imports a Deezer playlist
   internal/           config, HTTP handlers, game, store, source, jobs
   db/migrations/      goose migrations
 apps/mobile/          Expo app
@@ -64,15 +66,19 @@ docker compose ps   # wait until postgres is "healthy"
 
 ### 2. Run the API
 
-The API reads its config from environment variables. It does not load `.env` files.
+The API reads `DATABASE_URL` and `PORT` from the environment. If they are not set, it loads them from
+`api/.env` or the repo root `.env`. Variables already set in the shell take precedence.
 
 ```powershell
+Copy-Item .env.example .env   # once, in the repo root
 cd api
-$env:DATABASE_URL = "postgres://songguess:songguess@localhost:5433/songguess?sslmode=disable"
-$env:PORT = "8080"
-go test ./...
+go run ./cmd/migrate          # apply database migrations
+go run ./cmd/import -deezer 1249073201 -slug turkce-pop -name "Türkçe Pop Karışık"
 go run ./cmd/api
 ```
+
+`cmd/import` copies a Deezer playlist (the id is in `deezer.com/playlist/<id>`). Running it again with
+the same `-slug` replaces that playlist's songs. Tracks that Deezer marks as unplayable are skipped.
 
 Check it from another terminal:
 
@@ -82,10 +88,27 @@ curl.exe http://localhost:8080/health
 # 503 {"db":"down","status":"degraded"} if Postgres is unreachable
 ```
 
-Apply the migrations:
+Other endpoints:
+
+| Endpoint | Returns |
+|---|---|
+| `GET /playlists` | all playlists with their song counts |
+| `GET /songs/search?q=tarkan&playlist=turkce-pop` | up to 10 matches. Case, typos and Turkish letters are ignored (`simarik` finds *Şımarık*). Without `playlist` it searches every song |
+| `GET /songs/{id}/preview` | a fresh 30 s Deezer preview URL. These URLs expire within hours, so the API never stores them |
+
+### Tests
 
 ```powershell
-go run github.com/pressly/goose/v3/cmd/goose@latest -dir api/db/migrations postgres $env:DATABASE_URL up
+cd api
+go test ./...
+```
+
+The store tests need a separate, throwaway database and are skipped without one:
+
+```powershell
+docker compose exec postgres psql -U songguess -c "CREATE DATABASE songguess_test"   # once
+$env:TEST_DATABASE_URL = "postgres://songguess:songguess@localhost:5433/songguess_test?sslmode=disable"
+go test ./...
 ```
 
 ### 3. Run the mobile app
@@ -118,8 +141,8 @@ For this to work:
 
 - [x] Project skeleton: API health check, Expo app, local Postgres
 - [x] Mobile UI foundation (NativeWind, TanStack Query)
-- [ ] Database schema for songs and playlists
-- [ ] Deezer playlist import
+- [x] Database schema for songs and playlists
+- [x] Deezer playlist import, playlist list and song search endpoints
 - [ ] Solo guessing mode
 - [ ] Song Quiz (party mode) on a single phone
 - [ ] Later: daily mode, user-created playlists, multi-phone rooms over WebSocket

@@ -3,7 +3,7 @@ package httpapi
 
 import (
 	"context"
-	"encoding/json"
+	"log/slog"
 	"net/http"
 	"time"
 )
@@ -13,12 +13,6 @@ type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
-func NewMux(db Pinger) *http.ServeMux {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", health(db))
-	return mux
-}
-
 func health(db Pinger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
@@ -26,10 +20,9 @@ func health(db Pinger) http.HandlerFunc {
 
 		status, body := http.StatusOK, map[string]string{"status": "ok", "db": "ok"}
 		if err := db.Ping(ctx); err != nil {
+			slog.Warn("health: db ping failed", "err", err)
 			status, body = http.StatusServiceUnavailable, map[string]string{"status": "degraded", "db": "down"}
 		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(status)
-		json.NewEncoder(w).Encode(body)
+		writeJSON(w, status, body)
 	}
 }
