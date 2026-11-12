@@ -22,10 +22,18 @@ type Previews interface {
 	Track(ctx context.Context, id int64) (source.Track, error)
 }
 
+// Rounds is satisfied by *store.Store.
+type Rounds interface {
+	StartRound(ctx context.Context, playlistSlug string) (store.Round, error)
+	Round(ctx context.Context, id string) (store.Round, error)
+	UpdateRound(ctx context.Context, r store.Round, prevAttempts int) error
+}
+
 type Deps struct {
 	DB       Pinger
 	Catalog  Catalog
 	Previews Previews
+	Rounds   Rounds
 }
 
 func NewMux(d Deps) *http.ServeMux {
@@ -34,7 +42,16 @@ func NewMux(d Deps) *http.ServeMux {
 	mux.HandleFunc("GET /playlists", listPlaylists(d.Catalog))
 	mux.HandleFunc("GET /songs/search", searchSongs(d.Catalog))
 	mux.HandleFunc("GET /songs/{id}/preview", songPreview(d.Catalog, d.Previews))
+	mux.HandleFunc("POST /rounds", startRound(d.Catalog, d.Rounds, d.Previews))
+	mux.HandleFunc("POST /rounds/{id}/guess", guessRound(d.Catalog, d.Rounds))
 	return mux
+}
+
+// decodeJSON reads a small JSON body; unknown fields are rejected.
+func decodeJSON(w http.ResponseWriter, r *http.Request, v any) error {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10))
+	dec.DisallowUnknownFields()
+	return dec.Decode(v)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
