@@ -97,3 +97,43 @@ func TestReplacePlaylistAndSearch(t *testing.T) {
 		t.Errorf("Song(missing) err = %v, want ErrNotFound", err)
 	}
 }
+
+func TestRounds(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+
+	if _, err := s.StartRound(ctx, "missing"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("StartRound(missing) err = %v, want ErrNotFound", err)
+	}
+	if _, err := s.ReplacePlaylist(ctx, Playlist{Slug: "pop", Name: "Pop"}, []Song{{DeezerID: 1, Title: "A", Artist: "X"}}); err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.StartRound(ctx, "pop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	song, err := s.Song(ctx, r.SongID)
+	if err != nil || song.DeezerID != 1 || r.Attempts != 0 || r.Solved {
+		t.Fatalf("round = %+v, song = %+v, err = %v", r, song, err)
+	}
+
+	prev := r.Attempts
+	r.Attempts = 1
+	if err := s.UpdateRound(ctx, r, prev); err != nil {
+		t.Fatal(err)
+	}
+	// Second write with the stale attempt count loses.
+	if err := s.UpdateRound(ctx, r, prev); !errors.Is(err, ErrConflict) {
+		t.Errorf("stale UpdateRound err = %v, want ErrConflict", err)
+	}
+	got, err := s.Round(ctx, r.ID)
+	if err != nil || got.Attempts != 1 {
+		t.Errorf("Round = %+v, err = %v", got, err)
+	}
+
+	for _, id := range []string{"not-a-uuid", "00000000-0000-0000-0000-000000000000"} {
+		if _, err := s.Round(ctx, id); !errors.Is(err, ErrNotFound) {
+			t.Errorf("Round(%q) err = %v, want ErrNotFound", id, err)
+		}
+	}
+}

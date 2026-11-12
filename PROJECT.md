@@ -3,25 +3,26 @@
 > İkimizin çalışma notu. **Her commit'ten sonra güncellenir.**
 > Kurulum ve çalıştırma adımları için: [README.md](README.md).
 
-**Son güncelleme:** 2026-11-10 · **Son commit:** `1018dd1` (PR #3) · **Açık iş:** `feat/db-schema-deezer` branch'i (commit'lenmedi)
+**Son güncelleme:** 2026-11-12 · **Son commit:** `a9dc688` (PR #4) · **Açık iş:** `feat/mode1-api` branch'i (commit'lenmedi)
 
 ---
 
-## Kaldığımız yer (2026-11-10, akşam)
+## Kaldığımız yer (2026-11-12, akşam)
 
-**Son oturumda yapılanlar (Claude tek başına çalıştı, `feat/db-schema-deezer`, commit'lenmedi):**
-- PR #3 merge edilmişti, `main` güncellendi.
-- **Şema** (`00002_catalog.sql`): `songs`, `playlists`, `playlist_songs`. Aramada Türkçe harfler ve büyük/küçük harf yok sayılıyor (`fold_tr()` + pg_trgm).
-- **Deezer istemcisi** (`internal/source`), **playlist içe aktarma** (`internal/jobs` + `cmd/import`), **migration komutu** (`cmd/migrate`).
-- **Endpoint'ler:** `GET /playlists`, `GET /songs/search`, `GET /songs/{id}/preview`.
-- Küçük iyileştirmeler: `/health` ping hatasını logluyor, API `.env`'i kendisi okuyor.
-- Gerçek veriyle denendi. "Pop Türkçe 2026" listesinden 51 şarkı, "Rock Essentials"tan 83 şarkı geldi (17'si Deezer'da çalınamaz olduğu için atlandı).
-  `guzel` → "Ne Güzel", `cikmaz` → "Çıkmaz Bir Sokakta", `metalica` → "Metallica" eşleşti. Preview linki `200 audio/mpeg` döndü.
+**Bu oturumda yapılanlar:**
+- PR #4 (şema, Deezer import, arama) incelendi ve merge edildi.
+- Açık sorular karara bağlandı: tahmin havuzu sadece seçili liste, hesap yok (misafir, skor cihazda), günlük mod MVP sonrası.
+- **Mod 1 API'si** (`feat/mode1-api`, commit'lenmedi):
+  - `internal/game`: klip süreleri (1→2→4→7→11→16 sn), 6 hak, tahmin kuralı. Saf fonksiyonlar, DB'siz test ediliyor.
+  - `00003_rounds.sql`: `rounds` tablosu. İstemci sadece uuid görüyor, şarkı id'sini görmüyor (hile koruması).
+  - `POST /rounds` ve `POST /rounds/{id}/guess`. Şarkı sadece tur bitince açıklanıyor.
+  - Aynı anda gelen iki tahmin (çift dokunma) ikisi birden sayılmıyor: güncelleme `attempts` eşleşirse yapılıyor, yoksa `409`.
+  - Gerçek API ile denendi: 6 geçişte kaybedilen tur ("Salla – Atiye" açıklandı), doğru tahmin, bitmiş tura `409`, olmayan liste/tur `404`.
 
 **Sıradaki ilk iş:**
-1. Branch'teki değişiklikleri incele. Uygunsa commit + PR.
+1. `feat/mode1-api`'yi incele. Uygunsa commit + PR.
 2. Telefonda `/health`'i kontrol et (hâlâ yapılmadı).
-3. Açık soruları netleştir (özellikle Mod 1 tahmin havuzu ve hesap), sonra Mod 1'in API akışına geç.
+3. Mod 1 ekranları: liste seçimi → oynatıcı (klibi `clipSec`'te kes) + tahmin kutusu (`/songs/search?playlist=`) → sonuç. Skor/seri cihazda.
 
 **Çalıştırma (her terminal açılışında):**
 ```powershell
@@ -71,10 +72,9 @@ Arkadaşlarla ya da sevgiliyle yan yana, **tek telefondan** oynanır. Sunucu ve 
 - `internal/jobs` listeleri Deezer playlist'lerinden periyodik olarak senkronize edecek.
 
 ### Açık sorular
-- [ ] **Mod 1 tahmin havuzu:** Otomatik tamamlama sadece seçili listenin şarkılarını mı önerecek (daha kolay), yoksa tüm kataloğu mu (daha zor)?
-  API ikisini de destekliyor (`/songs/search`'te `playlist` parametresi verilir ya da verilmez). Karar sadece mobil tarafı etkiliyor.
-- [ ] **Hesap:** Giriş zorunlu mu, misafir oynanabilir mi? Skor/seri (streak) tutulacak mı?
-- [ ] Günlük mod ("listenin günün şarkısı") ve sonuç paylaşma ileride eklenecek mi?
+- [x] **Mod 1 tahmin havuzu:** Sadece seçili listenin şarkıları önerilir (`/songs/search?playlist=<slug>`). (2026-11-12)
+- [x] **Hesap:** Giriş yok, misafir oynanır. Skor/seri telefonda saklanır, API'de kullanıcı tablosu yok. (2026-11-12)
+- [x] **Günlük mod ve sonuç paylaşma:** MVP'den sonra. (2026-11-12)
 
 ### Deezer bulguları
 - **Önizleme linkleri geçici:** URL'de `hdnea=exp=...` imzası var ve birkaç saat içinde geçersiz oluyor.
@@ -111,8 +111,8 @@ api/
   cmd/migrate/        migration'ları uygular
   cmd/import/         Deezer playlist'ini içe aktarır
   internal/config/    env + .env okuma
-  internal/httpapi/   HTTP handler'lar (/health, /playlists, /songs/...)
-  internal/game/      oyun mantığı (boş)
+  internal/httpapi/   HTTP handler'lar (/health, /playlists, /songs/..., /rounds/...)
+  internal/game/      Mod 1 kuralları (klip süreleri, haklar, tahmin)
   internal/store/     DB erişimi (pgx, SQL dosya içinde)
   internal/source/    Deezer istemcisi
   internal/jobs/      playlist senkronizasyonu
@@ -142,18 +142,21 @@ docker-compose.yml    lokal Postgres
 - [x] Şema: `songs`, `playlists`, `playlist_songs` (+ Türkçe harf duyarsız trigram arama)
 - [x] Deezer istemcisi + playlist içe aktarma (`cmd/import`)
 - [x] `GET /playlists`, `GET /songs/search`, `GET /songs/{id}/preview`
+- [x] Açık sorular netleşti (Mod 1 tahmin havuzu, hesap, günlük mod)
+- [x] Mod 1 API'si: `rounds` tablosu, `POST /rounds`, `POST /rounds/{id}/guess`
 
 ### Sıradaki
 - [ ] Telefonda `/health` → `200 db=ok` görüldüğünü doğrula
-- [ ] Açık soruları netleştir (Mod 1 tahmin havuzu, hesap)
 - [ ] Gerçek listeleri seç ve içe aktar (hangi Deezer playlist'leri hangi temaya)
-- [ ] Mod 1 akışı (API + ekranlar)
+- [ ] Mod 1 ekranları (liste seçimi, oynatıcı, tahmin kutusu, sonuç; skor/seri cihazda)
 - [ ] Mod 2 akışı (ekranlar + puan tablosu)
 
 ### Bilinen sorunlar / teknik borç
 - `apps/mobile/.claude/settings.json` repoya girmiş, gerekmiyorsa `.gitignore`'a alınabilir.
 - Kökteki `agents.md` "AGENTS.md'deki klasör yapısı"ndan bahsediyor ama ayrı bir yapı tanımı yok (yapı artık bu dosyada).
-- **Mod 1'de hile riski:** `/songs/{id}/preview` şarkı id'siyle çalışıyor, istemci id'den şarkıyı çözebilir. Mod 1 akışında tur için id'yi gizleyen bir yapı gerekecek (ör. tur token'ı).
+- **Mod 1'de kalan hile açığı:** Şarkı id'si artık gizli (`rounds`), ama istemci 30 sn'lik önizlemenin tamamını alıyor; klibi uygulama kesiyor. Önemli olursa sesi sunucuda kesmek gerekir (ffmpeg).
+- `rounds` tablosundaki eski turlar hiç silinmiyor. Tablo büyürse periyodik temizlik eklenmeli.
+- Mod 1'de şarkı seçimi tamamen rastgele; aynı oturumda aynı şarkı tekrar gelebilir.
 - `fold_tr()` sadece Türkçe harfleri ve â/î/û'yu sadeleştiriyor; é, ñ gibi aksanlar sadeleşmiyor. Gerekirse `unaccent` eklenebilir.
 - Her preview isteği Deezer'a gidiyor (kota: ~50 istek / 5 sn). Şimdilik yeterli, ileride kısa süreli cache düşünülebilir.
 - Bazı playlist'lerde şarkıların bir kısmı çalınamıyor (`readable: false`). Rock Essentials'ta 100 şarkının 17'si; bunlar içe aktarılmıyor.
@@ -192,6 +195,11 @@ docker-compose.yml    lokal Postgres
 | 2026-11-10 | Arama: `fold_tr()` + pg_trgm `word_similarity` + substring | Türkçe klavyesi olmayan kullanıcı ve yazım hataları için |
 | 2026-11-10 | Bir şarkı birden çok listede olabilir (`playlist_songs`), şarkı Deezer id'siyle tekil | Listeler arası tekrar yok; yeniden içe aktarma sadece listeyi değiştirir |
 | 2026-11-10 | Çalınamayan (`readable: false` / preview yok) şarkılar içe aktarılmıyor | Oyunda çalınamayacak şarkı listede olmamalı |
+| 2026-11-12 | Mod 1 tahmin havuzu: sadece seçili liste | Daha kolay ve tutarlı; katalog şimdilik küçük |
+| 2026-11-12 | Hesap yok, misafir oyun; skor/seri cihazda | MVP için en hızlısı, auth altyapısı gerekmiyor |
+| 2026-11-12 | Günlük mod ve sonuç paylaşma MVP sonrası | Önce sınırsız Mod 1 ve Mod 2 bitsin |
+| 2026-11-12 | Mod 1 turu sunucuda (`rounds`, uuid), tahmin kontrolü sunucuda | İstemci cevabı göremesin; kurallar tek yerde |
+| 2026-11-12 | Klibi istemci kesiyor, sunucu tam önizleme linkini veriyor | Sunucuda ses kesmek ffmpeg ister; MVP için gereksiz |
 
 ---
 
@@ -203,4 +211,5 @@ docker-compose.yml    lokal Postgres
 | 2026-11-09 | `4b57acd` (PR #1, `184788c`) | PROJECT.md eklendi (kapsam, iki mod, kararlar), README GitHub için yeniden yazıldı |
 | 2026-11-09 | `3382777` (PR #2, `ae0f1d1`) | Deezer önizleme testi sonucu, Mod 2 önizlemeyle kararı, track id + ISRC kararı |
 | 2026-11-10 | `bad079e` (PR #3, `1018dd1`) | NativeWind + TanStack Query, şablon tema dosyaları silindi, ESLint, web dark mode düzeltmesi, Postgres portu 5433 |
-| 2026-11-10 | `feat/db-schema-deezer` branch'i | Şema (songs, playlists, playlist_songs), Deezer istemcisi, playlist içe aktarma, `/playlists` ve `/songs` endpoint'leri, `.env` okuma, health log |
+| 2026-11-10 | `2721488` (PR #4, `a9dc688`) | Şema (songs, playlists, playlist_songs), Deezer istemcisi, playlist içe aktarma, `/playlists` ve `/songs` endpoint'leri, `.env` okuma, health log |
+| 2026-11-12 | `feat/mode1-api` branch'i | Açık sorular karara bağlandı; Mod 1 API: `internal/game`, `rounds` tablosu, `POST /rounds`, `POST /rounds/{id}/guess` |

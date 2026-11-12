@@ -51,12 +51,14 @@ func run() error {
 	}
 	defer pool.Close()
 
+	st := store.New(pool)
 	srv := &http.Server{
 		Addr: ":" + cfg.Port,
 		Handler: httpapi.NewMux(httpapi.Deps{
 			DB:       pool,
-			Catalog:  store.New(pool),
+			Catalog:  st,
 			Previews: source.NewDeezer(),
+			Rounds:   st,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}

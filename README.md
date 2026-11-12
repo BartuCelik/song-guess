@@ -3,8 +3,8 @@
 A mobile song-guessing game built around **themed playlists**: pick a list like *Turkish Pop Mix* or
 *Rock Mix* and see how fast you can recognize its songs, alone or with friends.
 
-> **Status: early development.** The API can import Deezer playlists, list them and search songs.
-> Game logic is not implemented yet.
+> **Status: early development.** The API can import Deezer playlists, search songs and run solo
+> guessing rounds. The mobile game screens are not built yet.
 
 ## Game modes
 
@@ -95,6 +95,15 @@ Other endpoints:
 | `GET /playlists` | all playlists with their song counts |
 | `GET /songs/search?q=tarkan&playlist=turkce-pop` | up to 10 matches. Case, typos and Turkish letters are ignored (`simarik` finds *Şımarık*). Without `playlist` it searches every song |
 | `GET /songs/{id}/preview` | a fresh 30 s Deezer preview URL. These URLs expire within hours, so the API never stores them |
+| `POST /rounds` `{"playlist":"turkce-pop"}` | starts a solo round with a random song from the list: `{roundId, previewUrl, clipSec, attemptsLeft}`. The song itself stays hidden |
+| `POST /rounds/{id}/guess` `{"songId":5}` or `{"skip":true}` | `{correct, finished, clipSec, attemptsLeft}`, plus `song` once the round is over (solved or six misses). `409` if the round is already finished |
+
+Try a round from PowerShell:
+
+```powershell
+$r = Invoke-RestMethod -Method Post http://localhost:8080/rounds -ContentType application/json -Body '{"playlist":"turkce-pop"}'
+Invoke-RestMethod -Method Post "http://localhost:8080/rounds/$($r.roundId)/guess" -ContentType application/json -Body '{"skip":true}'
+```
 
 ### Tests
 
@@ -143,7 +152,8 @@ For this to work:
 - [x] Mobile UI foundation (NativeWind, TanStack Query)
 - [x] Database schema for songs and playlists
 - [x] Deezer playlist import, playlist list and song search endpoints
-- [ ] Solo guessing mode
+- [x] Solo guessing mode: API (rounds, guesses, clip lengths)
+- [ ] Solo guessing mode: mobile screens
 - [ ] Song Quiz (party mode) on a single phone
 - [ ] Later: daily mode, user-created playlists, multi-phone rooms over WebSocket
 
