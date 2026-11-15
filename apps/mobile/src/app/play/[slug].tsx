@@ -74,7 +74,11 @@ export default function PlayScreen() {
   return (
     <View className="flex-1 bg-white dark:bg-black">
       <Stack.Screen options={{ headerShown: true, title: name ?? slug }} />
-      <ScrollView contentContainerClassName="gap-5 p-5" keyboardShouldPersistTaps="handled">
+      {/* iOS: without automatic insets the first rows sit under the native header until you pull down. */}
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="gap-5 p-5"
+        keyboardShouldPersistTaps="handled">
         {stats && (
           <Text className="text-center text-sm text-gray-600 dark:text-gray-400">
             Seri {stats.streak} · En iyi {stats.bestStreak} · {stats.won}/{stats.played} bildin

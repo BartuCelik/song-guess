@@ -3,11 +3,26 @@
 > İkimizin çalışma notu. **Her commit'ten sonra güncellenir.**
 > Kurulum ve çalıştırma adımları için: [README.md](README.md).
 
-**Son güncelleme:** 2026-11-12 · **Son commit:** `6e1fbb4` (PR #5) · **Açık iş:** `feat/mode1-screens` branch'i (commit'lenmedi)
+**Son güncelleme:** 2026-11-15 · **Son commit:** `feat/mode1-screens` (PR açıldı, merge bekliyor) · **Açık iş:** gerçek listeler
 
 ---
 
-## Kaldığımız yer (2026-11-12, gece)
+## Kaldığımız yer (2026-11-15)
+
+**Bu oturumda yapılanlar:**
+- Mod 1 iPhone'da denendi, hepsi çalışıyor: klip süreleri, sessiz modda ses, tahmin/geç/sonuç akışı, uygulamayı kapatıp açınca skor/seri duruyor. Telefondan API'ye erişim de tamam.
+- Düzeltme: oyun ekranında seri satırı iOS'un başlık çubuğunun altında kalıyordu (ancak aşağı çekince görünüyordu). `ScrollView`'a `contentInsetAdjustmentBehavior="automatic"` eklendi.
+- Önizlemelerin şarkının ortasından başlaması beklenen davranış (Deezer kesiti, bkz. Deezer bulguları).
+- `feat/mode1-screens` commit + push, PR açıldı.
+
+**Sıradaki ilk iş:**
+1. PR'ı merge et, `main`'i çek (`git pull`; lokal `main` geride).
+2. Gerçek listeleri seç ve içe aktar (hangi Deezer playlist'i hangi temaya).
+3. Mod 2.
+
+**Hatırlatma:** API "internal error" verirse önce Docker Desktop açık mı bak (`/health` → `"db":"down"`). `npx expo start` `apps/mobile` içinde çalıştırılmalı.
+
+## Önceki oturum (2026-11-12, gece)
 
 **Bu oturumda yapılanlar:**
 - PR #4 (şema, Deezer import, arama) ve PR #5 (Mod 1 API'si: `internal/game`, `rounds` tablosu, `POST /rounds`, `POST /rounds/{id}/guess`) merge edildi.
@@ -20,11 +35,6 @@
   - Skor (liste başına: oynanan, bilinen, seri, en iyi seri) AsyncStorage'da.
   - Yeni paketler: `expo-audio`, `@react-native-async-storage/async-storage` (ikisi de Expo Go'da çalışıyor).
   - `tsc`, `expo lint` ve Android bundle'ı (`expo export`) temiz. **Telefonda henüz denenmedi.**
-
-**Sıradaki ilk iş:**
-1. Telefonda dene: liste açılıyor mu, klip doğru sürede duruyor mu, ses iPhone'da sessiz modda çalıyor mu, tahmin/geç/sonuç akışı. (Bu aynı zamanda telefondan API'ye erişimin kontrolü.)
-2. Uygunsa `feat/mode1-screens` commit + PR.
-3. Sonra: gerçek listeleri seç ve içe aktar, ardından Mod 2.
 
 **Çalıştırma (her terminal açılışında):**
 ```powershell
@@ -149,10 +159,10 @@ docker-compose.yml    lokal Postgres
 - [x] `GET /playlists`, `GET /songs/search`, `GET /songs/{id}/preview`
 - [x] Açık sorular netleşti (Mod 1 tahmin havuzu, hesap, günlük mod)
 - [x] Mod 1 API'si: `rounds` tablosu, `POST /rounds`, `POST /rounds/{id}/guess`
-- [x] Mod 1 ekranları: liste seçimi, oynatıcı, tahmin kutusu, sonuç, skor/seri cihazda (telefonda denenmedi)
+- [x] Mod 1 ekranları: liste seçimi, oynatıcı, tahmin kutusu, sonuç, skor/seri cihazda
+- [x] Mod 1 iPhone'da test edildi (telefondan API erişimi dahil)
 
 ### Sıradaki
-- [ ] Mod 1'i telefonda dene (aynı zamanda telefondan API erişiminin kontrolü)
 - [ ] Gerçek listeleri seç ve içe aktar (hangi Deezer playlist'leri hangi temaya)
 - [ ] Mod 2 akışı (ekranlar + puan tablosu)
 
@@ -218,4 +228,5 @@ docker-compose.yml    lokal Postgres
 | 2026-11-10 | `bad079e` (PR #3, `1018dd1`) | NativeWind + TanStack Query, şablon tema dosyaları silindi, ESLint, web dark mode düzeltmesi, Postgres portu 5433 |
 | 2026-11-10 | `2721488` (PR #4, `a9dc688`) | Şema (songs, playlists, playlist_songs), Deezer istemcisi, playlist içe aktarma, `/playlists` ve `/songs` endpoint'leri, `.env` okuma, health log |
 | 2026-11-12 | `72938c2` (PR #5, `6e1fbb4`) | Açık sorular karara bağlandı; Mod 1 API: `internal/game`, `rounds` tablosu, `POST /rounds`, `POST /rounds/{id}/guess` |
-| 2026-11-12 | `feat/mode1-screens` branch'i | Mod 1 ekranları: liste seçimi, oynatıcı, tahmin kutusu, sonuç; skor/seri AsyncStorage'da; `expo-audio` |
+| 2026-11-12 | `17570a3` (`feat/mode1-screens`) | Mod 1 ekranları: liste seçimi, oynatıcı, tahmin kutusu, sonuç; skor/seri AsyncStorage'da; `expo-audio` |
+| 2026-11-15 | `feat/mode1-screens` | Mod 1 iPhone'da test edildi; oyun ekranında iOS başlık çubuğu içeriği örtüyordu, düzeltildi |
